@@ -140,8 +140,8 @@ const clean=t=>t.replace(/100/g,'百').replace(/10/g,'十').replace(/[1-58]/g,d=
 const score=h=>{const a=[...w[0]],b=[...h],m=a.map(()=>Array(b.length+1).fill(0));m.push(Array(b.length+1).fill(0));
 for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)m[i][j]=a[i]===b[j]?m[i+1][j+1]+1:Math.max(m[i+1][j],m[i][j+1]);
 return Math.round(100*m[0][0]/Math.max(a.length,b.length,1))};
-const fallback=()=>{mic.remove();info.textContent='Le micro ne marche pas ici. Demande à une personne qui parle chinois de te juger.';
-const g=el('div','','grid');el('button','Juge : réussi','right',()=>end(true,w,'speak'),g);el('button','Juge : à refaire','wrong',()=>end(false,w,'speak'),g);
+const fallback=()=>{mic.remove();info.textContent='Le micro ne marche pas ici. Écoute le modèle, répète, puis valide toi-même.';
+const g=el('div','','grid');el('button','À refaire','wrong',()=>end(false,w,'speak'),g);
 el('button','Passer sans note','go',()=>{n++;next()})};
 const R=window.SpeechRecognition||window.webkitSpeechRecognition;
 const mic=el('button','Parler','go',()=>{if(rec)return;tts&&tts.cancel();
@@ -152,6 +152,7 @@ else if(tries>=3){end(false,w,'speak');info.textContent='Note : '+best+' %. On l
 else info.textContent=(best>=50?'⭐⭐ Presque ! ':'⭐ Pas encore. ')+best+' %. J’ai entendu « '+h[0]+' ». Essai '+(tries+1)+' sur 3.'};
 rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')info.textContent='Je n’ai rien entendu. Réessaie.';else fallback()};
 rec.onend=()=>{rec=null;if(info.textContent==='Je t’écoute…')info.textContent='Je n’ai rien entendu. Réessaie.'};rec.start()}catch(e){rec=null;fallback()}});
+el('button','J’ai bien prononcé','right',()=>{if(rec){rec.onresult=rec.onerror=rec.onend=null;rec.abort();rec=null}info.textContent='';end(true,w,'speak')});
 if(!R)fallback()}
 map();
 </script></body></html>
