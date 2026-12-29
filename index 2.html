@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tour de Taïwan en chinois</title>
+<meta name="claude:search" content="Jeu en français, style Duolingo, pour progresser en chinois en caractères traditionnels. Sur une carte de Taïwan, 100 épreuves font lire, écouter, écrire et parler, avec des bubble teas comme vies.">
+<style>
+:root{color-scheme:light;--sea:#d8f1f4;--card:#fff;--ink:#17323f;--line:#b7d5da;--land:#a9d67a;--main:#c8324f;--gold:#ffc63d;--ok:#117a4f;--no:#c0283f;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sea:#0f2a36;--card:#183a48;--ink:#e9f7f8;--line:#32606e;--land:#426d3c;--main:#ff7189;--ok:#55d6a0;--no:#ff8a98}}
+:root[data-theme=dark]{color-scheme:dark;--sea:#0f2a36;--card:#183a48;--ink:#e9f7f8;--line:#32606e;--land:#426d3c;--main:#ff7189;--ok:#55d6a0;--no:#ff8a98}
+*{box-sizing:border-box}body{margin:0;background:var(--sea);color:var(--ink);font:600 17px/1.4 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px 16px 40px;text-align:center}h1{font-size:27px;margin:4px}
+button{font:700 18px system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:12px;cursor:pointer}
+button:focus-visible,g[tabindex]:focus-visible circle{outline:3px solid var(--gold)}button:disabled{opacity:.45}
+.go{display:block;width:100%;margin-top:12px;background:var(--main);border-color:var(--main);color:var(--card)}
+.zh{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}.big{font-size:64px;line-height:1.3}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.right{color:var(--ok);border-color:var(--ok)}.wrong{color:var(--no);border-color:var(--no)}
+.top{display:flex;gap:10px;align-items:center}.bar{flex:1;height:14px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+svg{width:100%;max-height:75vh}g[tabindex]{cursor:pointer}
+canvas{width:100%;max-width:320px;aspect-ratio:1;background:var(--card);border:3px dashed var(--line);border-radius:20px;touch-action:none}
+</style></head><body><main id="app"></main>
+<script>
+// thème : mot|pinyin|sens ; (les 2 derniers sont des phrases)
+const D=`Saluer;你好|nǐ hǎo|bonjour;謝謝|xièxie|merci;再見|zàijiàn|au revoir;早安|zǎo'ān|bonjour (matin);晚安|wǎn'ān|bonne nuit;請|qǐng|s'il te plaît;對不起|duìbuqǐ|pardon;朋友|péngyǒu|ami;你好嗎|nǐ hǎo ma|comment vas-tu ?;我很好|wǒ hěn hǎo|je vais bien
+Nombres;一|yī|un;二|èr|deux;三|sān|trois;四|sì|quatre;五|wǔ|cinq;八|bā|huit;十|shí|dix;百|bǎi|cent;你幾歲|nǐ jǐ suì|quel âge as-tu ?;我十二歲|wǒ shí'èr suì|j'ai douze ans
+Famille;爸爸|bàba|papa;媽媽|māma|maman;哥哥|gēge|grand frère;姐姐|jiějie|grande sœur;弟弟|dìdi|petit frère;妹妹|mèimei|petite sœur;爺爺|yéye|grand-père paternel;奶奶|nǎinai|grand-mère paternelle;這是我媽媽|zhè shì wǒ māma|voici ma mère;我有一個弟弟|wǒ yǒu yí ge dìdi|j'ai un petit frère
+Animaux;狗|gǒu|chien;貓|māo|chat;魚|yú|poisson;鳥|niǎo|oiseau;馬|mǎ|cheval;牛|niú|bœuf;熊|xióng|ours;猴子|hóuzi|singe;我喜歡貓|wǒ xǐhuān māo|j'aime les chats;你有狗嗎|nǐ yǒu gǒu ma|as-tu un chien ?
+Manger;飯|fàn|riz cuit, repas;麵|miàn|nouilles;肉|ròu|viande;菜|cài|légumes, plat;蛋|dàn|œuf;湯|tāng|soupe;水果|shuǐguǒ|fruit;包子|bāozi|brioche farcie;我肚子餓|wǒ dùzi è|j'ai faim;很好吃|hěn hǎochī|c'est très bon
+Boire;水|shuǐ|eau;茶|chá|thé;牛奶|niúnǎi|lait;果汁|guǒzhī|jus de fruit;熱|rè|chaud;冰|bīng|glacé;甜|tián|sucré;杯|bēi|verre;我要喝水|wǒ yào hē shuǐ|je veux boire de l'eau;一杯珍珠奶茶|yì bēi zhēnzhū nǎichá|un thé aux perles
+École;學校|xuéxiào|école;老師|lǎoshī|professeur;學生|xuéshēng|élève;書|shū|livre;筆|bǐ|stylo;紙|zhǐ|papier;功課|gōngkè|devoirs;上課|shàngkè|aller en cours;我去上學|wǒ qù shàngxué|je vais à l'école;請再說一次|qǐng zài shuō yí cì|répétez, s'il vous plaît
+Maison;家|jiā|maison;房間|fángjiān|chambre;門|mén|porte;窗戶|chuānghù|fenêtre;桌子|zhuōzi|table;椅子|yǐzi|chaise;床|chuáng|lit;廁所|cèsuǒ|toilettes;我在家|wǒ zài jiā|je suis à la maison;廁所在哪裡|cèsuǒ zài nǎlǐ|où sont les toilettes ?
+Corps;頭|tóu|tête;眼睛|yǎnjīng|yeux;耳朵|ěrduo|oreilles;鼻子|bízi|nez;嘴巴|zuǐba|bouche;手|shǒu|main;腳|jiǎo|pied;牙齒|yáchǐ|dents;我頭痛|wǒ tóu tòng|j'ai mal à la tête;你沒事吧|nǐ méishì ba|ça va, rien de grave ?
+Couleurs;紅色|hóngsè|rouge;藍色|lánsè|bleu;綠色|lǜsè|vert;黃色|huángsè|jaune;黑色|hēisè|noir;白色|báisè|blanc;紫色|zǐsè|violet;顏色|yánsè|couleur;這是什麼顏色|zhè shì shénme yánsè|c'est quelle couleur ?;我喜歡藍色|wǒ xǐhuān lánsè|j'aime le bleu
+Temps;今天|jīntiān|aujourd'hui;明天|míngtiān|demain;昨天|zuótiān|hier;早上|zǎoshàng|matin;下午|xiàwǔ|après-midi;晚上|wǎnshàng|soir;星期|xīngqí|semaine;點|diǎn|heure (pile), point;現在幾點|xiànzài jǐ diǎn|quelle heure est-il ?;明天見|míngtiān jiàn|à demain
+Météo;天氣|tiānqì|météo;下雨|xià yǔ|pleuvoir;太陽|tàiyáng|soleil;風|fēng|vent;雲|yún|nuage;冷|lěng|froid;雪|xuě|neige;颱風|táifēng|typhon;今天很熱|jīntiān hěn rè|il fait chaud aujourd'hui;外面在下雨|wàimiàn zài xià yǔ|il pleut dehors
+Transports;車|chē|véhicule;火車|huǒchē|train;捷運|jiéyùn|métro;公車|gōngchē|bus;飛機|fēijī|avion;船|chuán|bateau;腳踏車|jiǎotàchē|vélo;票|piào|billet;我要去台北|wǒ yào qù Táiběi|je veux aller à Taipei;車站在哪裡|chēzhàn zài nǎlǐ|où est la gare ?
+Directions;左|zuǒ|gauche;右|yòu|droite;前面|qiánmiàn|devant;後面|hòumiàn|derrière;上|shàng|dessus;下|xià|dessous;裡面|lǐmiàn|dedans;路|lù|route;往右轉|wǎng yòu zhuǎn|tourne à droite;一直走|yìzhí zǒu|va tout droit
+Achats;買|mǎi|acheter;賣|mài|vendre;錢|qián|argent;貴|guì|cher;便宜|piányí|bon marché;商店|shāngdiàn|magasin;夜市|yèshì|marché de nuit;塊|kuài|dollar (à l'oral);這個多少錢|zhège duōshǎo qián|combien ça coûte ?;太貴了|tài guì le|c'est trop cher
+Actions;吃|chī|manger;喝|hē|boire;看|kàn|regarder;聽|tīng|écouter;說|shuō|parler;讀|dú|lire;寫|xiě|écrire;睡覺|shuìjiào|dormir;我在看書|wǒ zài kàn shū|je suis en train de lire;你在做什麼|nǐ zài zuò shénme|que fais-tu ?
+Loisirs;玩|wán|jouer;唱歌|chànggē|chanter;跳舞|tiàowǔ|danser;游泳|yóuyǒng|nager;畫畫|huàhuà|dessiner;音樂|yīnyuè|musique;電影|diànyǐng|film;運動|yùndòng|sport;你喜歡做什麼|nǐ xǐhuān zuò shénme|qu'aimes-tu faire ?;我們一起玩吧|wǒmen yìqǐ wán ba|jouons ensemble
+Sentiments;高興|gāoxìng|content;難過|nánguò|triste;生氣|shēngqì|fâché;累|lèi|fatigué;怕|pà|avoir peur;忙|máng|occupé;愛|ài|aimer;笑|xiào|rire;我今天很開心|wǒ jīntiān hěn kāixīn|je suis heureux aujourd'hui;你為什麼哭|nǐ wèishénme kū|pourquoi pleures-tu ?
+Vêtements;衣服|yīfu|vêtement;褲子|kùzi|pantalon;裙子|qúnzi|jupe;鞋子|xiézi|chaussures;帽子|màozi|chapeau;襪子|wàzi|chaussettes;外套|wàitào|manteau;穿|chuān|porter, mettre;你穿得很好看|nǐ chuān de hěn hǎokàn|tu es bien habillé;我要換衣服|wǒ yào huàn yīfu|je veux me changer
+Nature;山|shān|montagne;海|hǎi|mer;河|hé|rivière;樹|shù|arbre;花|huā|fleur;草|cǎo|herbe;湖|hú|lac;石頭|shítou|pierre;這裡很漂亮|zhèlǐ hěn piàoliàng|c'est joli ici;我們去爬山|wǒmen qù páshān|allons en montagne
+Ville;銀行|yínháng|banque;醫院|yīyuàn|hôpital;公園|gōngyuán|parc;餐廳|cāntīng|restaurant;飯店|fàndiàn|hôtel;圖書館|túshūguǎn|bibliothèque;警察|jǐngchá|police;廟|miào|temple;請問怎麼走|qǐngwèn zěnme zǒu|comment y aller, s'il vous plaît ?;離這裡很近|lí zhèlǐ hěn jìn|c'est tout près
+Questions;誰|shéi|qui;什麼|shénme|quoi;哪裡|nǎlǐ|où;為什麼|wèishénme|pourquoi;怎麼|zěnme|comment;幾|jǐ|combien (peu);多少|duōshǎo|combien;可以|kěyǐ|pouvoir;你叫什麼名字|nǐ jiào shénme míngzi|comment t'appelles-tu ?;你是哪國人|nǐ shì nǎ guó rén|de quel pays es-tu ?
+Liaisons;因為|yīnwèi|parce que;所以|suǒyǐ|donc;但是|dànshì|mais;如果|rúguǒ|si;雖然|suīrán|bien que;然後|ránhòu|ensuite;已經|yǐjīng|déjà;還是|háishì|ou bien;因為下雨所以我在家|yīnwèi xià yǔ suǒyǐ wǒ zài jiā|il pleut, donc je reste chez moi;雖然很累但是很開心|suīrán hěn lèi dànshì hěn kāixīn|fatigué mais content
+Voyage;旅行|lǚxíng|voyage;護照|hùzhào|passeport;行李|xíngli|bagages;地圖|dìtú|carte;照片|zhàopiàn|photo;國家|guójiā|pays;法國|Fǎguó|France;台灣|Táiwān|Taïwan;我從法國來|wǒ cóng Fǎguó lái|je viens de France;我想再來台灣|wǒ xiǎng zài lái Táiwān|je voudrais revenir à Taïwan
+Métiers;醫生|yīshēng|médecin;護士|hùshi|infirmier;廚師|chúshī|cuisinier;司機|sījī|chauffeur;農夫|nóngfū|agriculteur;歌手|gēshǒu|chanteur;畫家|huàjiā|peintre;工作|gōngzuò|travail;你長大想做什麼|nǐ zhǎngdà xiǎng zuò shénme|que veux-tu faire plus tard ?;我想當醫生|wǒ xiǎng dāng yīshēng|je veux être médecin`.split('\n').map(l=>{const [t,...w]=l.split(';');return{t,w:w.map(s=>s.split('|'))}});
+const P="台北,121.52,25.08;淡水,121.32,25.03;桃園,121.13,24.89;新竹,120.97,24.69;苗栗,120.84,24.45;台中,120.67,24.18;彰化,120.44,23.98;雲林,120.36,23.73;嘉義,120.42,23.45;台南,120.27,23.05;高雄,120.39,22.75;屏東,120.62,22.55;墾丁,120.79,22.06;台東,121.08,22.77;池上,121.22,23.1;瑞穗,121.33,23.45;花蓮,121.52,23.95;太魯閣,121.47,24.22;宜蘭,121.7,24.7;九份,121.82,25.05;雪山,121.23,24.45;合歡山,121.22,24.07;日月潭,120.9,23.85;阿里山,120.73,23.55;玉山,120.98,23.38".split(';').map(s=>s.split(','));
+const OUT="121.54,25.30 121.75,25.16 122,25.01 121.85,24.75 121.87,24.6 121.75,24.3 121.65,24.05 121.52,23.5 121.43,23.15 121.2,22.75 120.9,22.35 120.86,21.92 120.73,21.93 120.7,22.2 120.48,22.43 120.28,22.58 120.15,22.9 120.05,23.15 120.13,23.6 120.25,23.85 120.5,24.2 120.7,24.5 120.93,24.82 121.08,25.05 121.4,25.18";
+const X=l=>(l-119.9)*150,Y=l=>(25.42-l)*150,SK=['Lire','Écouter','Écrire','Parler'];
+const app=document.getElementById('app');let done=0,xp=0;
+try{[done,xp]=JSON.parse(localStorage.getItem('tw'))||[0,0]}catch(e){}
+const save=()=>{try{localStorage.setItem('tw',JSON.stringify([done,xp]))}catch(e){}};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const tts=window.speechSynthesis;
+const voice=()=>{const v=tts?tts.getVoices():[];return v.find(v=>/zh.TW/i.test(v.lang))||v.find(v=>/^(zh.CN|cmn)/i.test(v.lang))};
+function say(t){if(!tts)return;const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.voice=voice()||null;u.rate=.75;tts.cancel();tts.speak(u)}
+function el(tag,txt,cls,fn,par=app){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;if(fn)e.onclick=fn;par.appendChild(e);return e}
+
+const P2=(d,f='none')=>`<path d="${d}" fill="${f}"/>`;
+const ART={
+lanterne:P2('M0-20V-13M-7-13H7M-7 11H7M0 11V20M-3 12L-4 19M3 12L4 19')+P2('M-7-12C-18-8-17 7-7 11Q1 13 7 10C17 6 17-9 6-13Q-1-14-7-12Z','#e8495f')+P2('M-3-12Q-8 0-3 11M4-12Q9 0 3 11'),
+bateau:P2('M1-18Q14-5 16 5L1 4Z','#fff')+P2('M-2-12Q-13-3-14 5L-2 4Z','#ffc63d')+P2('M-18 9Q0 11 19 8Q14 19 3 19L-9 18Q-16 15-18 9Z','#c8324f')+P2('M0-18L1 8'),
+ours:P2('M-15-6C-23-17-10-24-6-15Q1-18 7-15C11-24 23-16 15-6C22 8 11 18 0 18C-13 19-22 7-15-6Z','#3b3638')+P2('M-8 7C-8-1 9-2 9 7Q8 15 0 14Q-8 14-8 7Z','#f4dfc0')+P2('M-8-4a2 2 0 1 0 .1 0M8-4a2 2 0 1 0 .1 0M-2 4Q1 2 3 4L1 7Z','#fff')+P2('M-4 10Q1 13 5 9'),
+tortue:P2('M10 0Q21-7 22 1Q20 7 11 5M-10 6L-14 13L-7 10M7 8L11 14L2 10','#9ccf6a')+P2('M-15 6C-13-14 11-15 13 6Q0 12-15 6Z','#4f9b6b')+P2('M-7-6L4-7L6 3L-5 5Z')+P2('M17-1a1 1 0 1 0 .1 0'),
+baleine:P2('M-22 2C-18-16 12-14 13 2Q18 1 19-9Q13-12 14-15Q20-15 21-10Q24-16 28-13Q28-8 22-7C22 13 9 16-5 15Q-20 14-22 2Z','#6fb3d9')+P2('M-13-2a1.5 1.5 0 1 0 .1 0M-21 5Q-14 10-7 6M-8-14Q-9-22-15-20M-8-14Q-6-23 1-21'),
+poisson:P2('M-15 0C-7-12 7-10 11 0C5 11-8 11-15 0Z','#ff9d42')+P2('M10 0L19-9Q16 0 20 8Z','#ff9d42')+P2('M-8-2a1 1 0 1 0 .1 0M-1-6Q4 0-1 6'),
+palmier:P2('M-2 19Q-4 2 2-9L6-8Q1 4 4 19Z','#b5804a')+P2('M3-9Q-9-20-19-7Q-7-12 3-9Q4-24-10-21Q1-19 3-9Q13-24 20-15Q9-17 3-9Q17-10 18 2Q11-8 3-9Z','#4f9b6b'),
+fleur:P2('M0-4C-8-18 10-18 3-5C16-11 19 6 5 2C13 14-3 20-1 5C-10 17-20 2-5 1C-19-6-7-17 0-4Z','#f4a0c0')+P2('M0-3a4 4 0 1 0 .1 0','#ffc63d'),
+the:P2('M-12-9L-8 18Q0 21 9 18L13-10Z','#f4dfc0')+P2('M-15-10Q0-19 16-11Q1-7-15-10Z','#fff')+P2('M2-13L9-26L13-24L6-12','#c8324f')+P2('M-5 12a2 2 0 1 0 .1 0M2 14a2 2 0 1 0 .1 0M6 9a2 2 0 1 0 .1 0M-2 7a2 2 0 1 0 .1 0','#3b3638'),
+soleil:P2('M0-9C13-10 13 10 0 9C-12 10-12-8 2-9Z','#ffc63d')+P2('M0-13V-19M9-9L14-15M13 1L19 0M9 10L13 15M-1 13L0 19M-10 9L-15 13M-13-1L-19-2M-9-10L-13-14'),
+nuage:P2('M-18 7C-27 5-22-7-13-5C-13-17 5-18 7-7C18-12 27 6 16 8Z','#fff'),
+crabe:P2('M-11 5L-18 12M-9 9L-13 16M11 5L18 12M9 9L13 16M-9-4L-15-10M9-4L15-10')+P2('M-15-10C-24-9-21-22-14-18L-17-14L-11-15Q-11-10-15-10ZM15-10C24-9 21-22 14-18L17-14L11-15Q11-10 15-10Z','#e8495f')+P2('M-13 3C-12-9 13-9 13 3Q9 12 0 11Q-12 12-13 3Z','#e8495f')+P2('M-4 0a1 1 0 1 0 .1 0M4 0a1 1 0 1 0 .1 0M-3 5Q0 7 4 5'),
+tour:P2('M0-30V-23M-4-23H4L3-17H-3Z','#ffc63d')+P2('M-8-17H8L5-7H-5ZM-8-7H8L5 3H-5ZM-8 3H8L5 13H-5Z','#7fd0c4')+P2('M-9 13H9L11 22H-11Z','#4f9b6b'),
+ciel:P2('M-11-16Q0-23 11-16Q15-2 7 12H-7Q-15-2-11-16Z','#ff9d42')+P2('M-7 12L-5 16H5L7 12M0 16V20')+P2('M-4-10Q0-4 4-10M0-12V5'),
+ananas:P2('M0-8L-10-19L-3-15L0-24L4-15L11-19Z','#4f9b6b')+P2('M-10-3C-7-12 8-12 10-3Q14 13 1 17Q-14 15-10-3Z','#ffc63d')+P2('M-9 0L7 13M-4-7L11 7M9 0L-7 13M4-7L-11 7'),
+bao:P2('M-17 9C-18-4-7-10 0-13C7-10 19-3 17 9Q1 15-17 9Z','#fff')+P2('M0-13Q-6-7-8-2M0-13V-3M0-13Q6-7 8-2M-5 5a1 1 0 1 0 .1 0M5 5a1 1 0 1 0 .1 0M-2 8Q0 10 3 8'),
+etoile:P2('M0-15L4-5L15-4L7 4L10 14L0 9L-10 15L-7 4L-15-4L-4-5Z','#ff9d42'),
+pieuvre:P2('M-10 3Q-18 8-16 16M-5 6Q-9 14-4 18M4 6Q8 14 3 18M10 3Q18 8 16 16')+P2('M-12 4C-18-22 18-22 12 4Q0 10-12 4Z','#b79be8')+P2('M-4-4a1.5 1.5 0 1 0 .1 0M4-4a1.5 1.5 0 1 0 .1 0M-3 1Q0 3 3 1')};
+function pot(v,t,par){const y=20-v*6;const C='M-12-9L-8 18Q0 21 9 18L13-10Z';
+const perles=['-5 12','2 14','6 9','-2 7','4 3'].slice(0,v).map(p=>`<path d="M${p}a2 2 0 1 0 .1 0" fill="#3b3638"/>`).join('');
+par.insertAdjacentHTML('beforeend',`<svg role="img" aria-label="${v} vies sur 5" viewBox="-18 -30 38 53" style="flex:none;display:block;margin:0 auto;width:${t}px;height:${t*1.4}px" stroke="#2b3a42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><clipPath id="g"><path d="${C}"/></clipPath><path d="${C}" fill="#fff"/>${v?`<rect x="-15" y="${y}" width="32" height="40" fill="#f4dfc0" stroke="none" clip-path="url(#g)"/>`:''}<path d="${C}" fill="none"/>${perles}<path d="M-15-10Q0-19 16-11Q1-7-15-10Z" fill="#fff"/><path d="M2-13L9-26L13-24L6-12" fill="#c8324f"/></svg>`)}
+function dessin(n,t){app.insertAdjacentHTML('beforeend',`<svg viewBox="-30 -32 60 60" aria-hidden="true" style="display:block;margin:6px auto;width:${t}px;height:${t}px" stroke="#2b3a42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ART[n]}</svg>`)}
+const AMIS=['ours','tortue','baleine','poisson','crabe','the','ananas','bao','pieuvre','bateau','ciel','etoile'];
+function map(){app.innerHTML='';el('h1','Tour de Taïwan');el('p','歡迎 (huānyíng), bienvenue ! Choisis une étape.');el('p',done+' / 100 épreuves, '+xp+' points');
+const pts=OUT.split(' ').map(p=>{const[a,b]=p.split(',');return X(a)+','+Y(b)}).join(' ');
+let deco='';
+for(const[x,y]of[[4,270],[2,370],[270,300],[20,85],[245,500]])deco+=`<path d="M${x} ${y}q7 -7 14 0t14 0t14 0" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>`;
+for(const[x,y]of[[182,285],[171,350],[160,190]])deco+=`<path d="M${x-14} ${y+10}L${x} ${y-14}L${x+14} ${y+10}Z" fill="#5f8f4e"/><path d="M${x-5} ${y-5}L${x} ${y-14}L${x+5} ${y-5}Z" fill="#fff"/>`;
+
+for(const[n,x,y,k]of[['lanterne',24,32,1],['lanterne',112,32,1],['bateau',62,118,1],['ours',32,190,1.1],['tortue',292,345,1],['baleine',262,440,1.3],['poisson',40,465,1],['palmier',62,510,1.1],['the',292,508,1],['soleil',188,30,.9],['tour',312,160,.9],['ciel',315,215,.8],['crabe',30,295,.8],['ananas',285,390,.9]])deco+=`<g transform="translate(${x} ${y}) scale(${k})" stroke="#2b3a42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#main)" aria-hidden="true">${ART[n]}</g>`;
+deco+=`<g fill="var(--ink)" text-anchor="middle" font-weight="700"><text x="68" y="40" font-size="24">台灣</text><text x="68" y="60" font-size="12">Táiwān</text><text x="42" y="222" font-size="13">加油 !</text><text x="42" y="237" font-size="10">jiā yóu</text></g>`;
+let h=`<svg viewBox="0 0 330 545" aria-label="Carte de Taïwan"><filter id="main" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter><polygon filter="url(#main)" points="${pts}" fill="var(--land)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>${deco}<polyline points="${P.map(p=>X(p[1])+','+Y(p[2])).join(' ')}" fill="none" stroke="var(--card)" stroke-width="3" stroke-dasharray="4 5"/>`;
+P.forEach((p,i)=>{const n=Math.min(4,Math.max(0,done-i*4)),open=done>=i*4;h+=`<g data-i="${i}" tabindex="0" role="button" aria-label="${p[0]}, ${D[i].t}"><circle cx="${X(p[1])}" cy="${Y(p[2])}" r="12" fill="${n==4?'var(--gold)':open?'var(--main)':'var(--line)'}" stroke="var(--card)" stroke-width="2"/><text x="${X(p[1])}" y="${Y(p[2])+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${n==4?'#17323f':'var(--card)'}">${n==4?'★':i+1}</text></g>`});
+app.insertAdjacentHTML('beforeend',h+'</svg>');
+app.querySelectorAll('g[data-i]').forEach(g=>{g.onclick=()=>stop(+g.dataset.i);g.onkeydown=e=>{if(e.key==='Enter')g.onclick()}});
+if(done<100)el('button','Continuer l’aventure','go',()=>stop(Math.floor(done/4)))}
+
+function stop(i){app.innerHTML='';dessin(AMIS[i%AMIS.length],90);el('h1',P[i][0]+' : '+D[i].t,'zh');
+SK.forEach((s,k)=>{const n=i*4+k;el('button',(n<done?'✓ ':n>done?'Fermé : ':'▶ ')+'Épreuve '+(n+1)+' : '+s,'go',()=>start(i,k)).disabled=n>done});
+el('button','Voir les mots','go',()=>{app.innerHTML='';D[i].w.forEach(w=>el('button',w[0]+'  '+w[1]+' : '+w[2]+'','go zh',()=>say(w[0])));el('button','Retour','go',()=>stop(i))});el('button','Retour à la carte','go',map)}
+
+let q,n,total,lives,at,sk;
+function start(i,k){at=i;sk=k;const w=D[i].w;
+if(k==0)q=mix([...w,...mix(w).slice(0,2)]).map(x=>['mean',x]);
+else if(k==1)q=mix([...w,...mix(w).slice(0,2)]).map(x=>['listen',x]);
+else if(k==2)q=[...w.slice(0,8).map(x=>['write',x]),...mix(w).slice(0,4).map(x=>['find',x])];
+else q=w.map(x=>['speak',x]);
+total=q.length;n=0;lives=5;next()}
+function next(){app.innerHTML='';
+if(!lives){pot(0,120,app);el('h1','Ton bubble tea est vide !');el('p','Les erreurs servent à apprendre.');el('button','Recommencer l’épreuve','go',()=>start(at,sk));el('button','Carte','go',map);return}
+if(!q.length){const id=at*4+sk;if(id===done)done++;xp+=lives*5;save();dessin(sk==3?'lanterne':'ours',150);el('h1',done==100&&id==99?'Tour de Taïwan terminé !':'太棒了 (tài bàng le) ! Épreuve réussie');if(sk==3)el('p','Tu gagnes le tampon de '+P[at][0]+' !');el('button','Continuer','go',()=>sk<3?stop(at):map());return}
+const t=el('div','','top');el('button','✕','',map,t);el('div','','bar',null,t).innerHTML=`<i style="width:${n/total*100}%"></i>`;
+pot(lives,48,t);dessin(AMIS[(at+n)%AMIS.length],60);const[type,w]=q.shift();type=='write'?write(w):type=='speak'?speak(w):choose(w,type)}
+function end(ok,w,type){app.querySelectorAll('button,canvas').forEach(b=>{if(!b.closest('.top'))b.style.pointerEvents='none'});
+if(ok){n++;xp+=10;save()}else{lives--;q.push([type,w]);const g=app.querySelector('svg[role=img]');if(g){const m=document.createElement('div');pot(lives,48,m);g.replaceWith(m.firstChild)}}
+el('h2',(ok?'好 (hǎo) ! Bravo. ':'Presque. ')+w[0]+' ('+w[1]+') : '+w[2],ok?'right':'wrong');el('button','Continuer','go',next).scrollIntoView({block:'nearest'})}
+function choose(w,type){const real=type;if(type=='listen'&&!voice())type='find';
+el('h2',{mean:'Que veut dire ceci ?',pin:'Comment ça se prononce ?',pin2:'Trouve les caractères',listen:'Qu’entends-tu ?',find:'Trouve en chinois'}[type]);
+if(type=='listen'){el('button','Réécouter','',()=>say(w[0]));say(w[0])}else el('div',type=='find'?w[2]:w[0],type=='find'?'':'zh big');if(type=='mean')el('h2',w[1]);
+const c=type=='mean'?2:0,g=el('div','','grid');
+mix([w,...mix(D[at].w.filter(x=>x!==w)).slice(0,3)]).forEach(o=>{const b=el('button',c?o[2]:o[0]+' ('+o[1]+')','zh',()=>{b.classList.add(o===w?'right':'wrong');say(w[0]);end(o===w,w,real)},g)})}
+function write(w){el('h2','Écris : '+w[2]);el('p',w[1]+'. Trace de gauche à droite, de haut en bas.');
+const len=w[0].length,W=320,f=Math.min(230,300/len);const c=el('canvas','');c.width=c.height=W;
+const mk=()=>{const k=document.createElement('canvas');k.width=k.height=W;return k.getContext('2d',{willReadFrequently:true})};
+const glyph=(x,col,t)=>{x.font=f+'px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=x.strokeStyle=col;x.lineWidth=t;if(t)x.strokeText(w[0],160,165);x.fillText(w[0],160,165)};
+const x=c.getContext('2d'),ink=mk();ink.lineWidth=len>1?8:14;ink.lineCap=ink.lineJoin='round';ink.strokeStyle='#e8651e';let hint=true,down=false;
+const draw=()=>{x.clearRect(0,0,W,W);if(hint){x.globalAlpha=.3;glyph(x,'#6d929c',0);x.globalAlpha=1}x.drawImage(ink.canvas,0,0)};draw();
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*W/r.height]};
+c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);ink.beginPath();ink.moveTo(...pos(e))};c.onpointermove=e=>{if(down){ink.lineTo(...pos(e));ink.stroke();draw()}};c.onpointerup=c.onpointercancel=()=>down=false;
+const g=el('div','','grid');el('button','Effacer','',()=>{ink.clearRect(0,0,W,W);draw()},g);el('button','Cacher le modèle','',()=>{hint=!hint;draw()},g);
+el('button','Vérifier','go',()=>{const a=mk(),b=mk();glyph(a,'#000',0);glyph(b,'#000',len>1?14:22);
+const A=a.getImageData(0,0,W,W).data,B=b.getImageData(0,0,W,W).data,I=ink.getImageData(0,0,W,W).data;let s=0,cv=0,d=0,in_=0;
+for(let i=3;i<I.length;i+=4){if(A[i]>128){s++;if(I[i]>128)cv++}if(I[i]>128){d++;if(B[i]>128)in_++}}
+if(d)end(cv/s>.45&&in_/d>.7,w,'write')})}
+function speak(w){el('h2','Dis-le à voix haute');el('div',w[0],'zh big');el('p',w[1]+' : '+w[2]);el('button','Écouter le modèle','go',()=>say(w[0]));
+const info=el('h2','');let tries=0,rec=null;
+const clean=t=>t.replace(/100/g,'百').replace(/10/g,'十').replace(/[1-58]/g,d=>'0一二三四五00八'[d]).replace(/[\s。？！，、.?!,]/g,'');
+const score=h=>{const a=[...w[0]],b=[...h],m=a.map(()=>Array(b.length+1).fill(0));m.push(Array(b.length+1).fill(0));
+for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)m[i][j]=a[i]===b[j]?m[i+1][j+1]+1:Math.max(m[i+1][j],m[i][j+1]);
+return Math.round(100*m[0][0]/Math.max(a.length,b.length,1))};
+const fallback=()=>{mic.remove();info.textContent='Le micro ne marche pas ici. Demande à une personne qui parle chinois de te juger.';
+const g=el('div','','grid');el('button','Juge : réussi','right',()=>end(true,w,'speak'),g);el('button','Juge : à refaire','wrong',()=>end(false,w,'speak'),g);
+el('button','Passer sans note','go',()=>{n++;next()})};
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+const mic=el('button','Parler','go',()=>{if(rec)return;tts&&tts.cancel();
+try{rec=new R();rec.lang='zh-TW';rec.maxAlternatives=10;info.textContent='Je t’écoute…';
+rec.onresult=e=>{const h=[...e.results[0]].map(a=>clean(a.transcript));const best=Math.max(...h.map(score));tries++;
+if(best===100){end(true,w,'speak');info.textContent='Note : ⭐⭐⭐ 100 %'}
+else if(tries>=3){end(false,w,'speak');info.textContent='Note : '+best+' %. On la refera.'}
+else info.textContent=(best>=50?'⭐⭐ Presque ! ':'⭐ Pas encore. ')+best+' %. J’ai entendu « '+h[0]+' ». Essai '+(tries+1)+' sur 3.'};
+rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')info.textContent='Je n’ai rien entendu. Réessaie.';else fallback()};
+rec.onend=()=>{rec=null;if(info.textContent==='Je t’écoute…')info.textContent='Je n’ai rien entendu. Réessaie.'};rec.start()}catch(e){rec=null;fallback()}});
+if(!R)fallback()}
+map();
+</script></body></html>
